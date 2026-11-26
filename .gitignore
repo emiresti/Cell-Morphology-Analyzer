@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.db
+*.pdf
+*.exe
+.DS_Store

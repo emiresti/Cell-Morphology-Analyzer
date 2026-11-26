@@ -1,32 +1,62 @@
-# AI-Powered Cell Morphology Analyzer 🔬💻
+# 🔬 Cell Morphology & Fluorescence Analyzer
 
-## Overview
-This project is a Computer Vision application designed to automate the morphological analysis of cells and embryos. By leveraging OpenCV and Python, the script processes microscopic images, detects cellular membranes, and classifies cells as "Healthy" or "Abnormal" based on mathematical circularity metrics.
+An automated OpenCV & Python microscopy pipeline for **fluorescence (GFP/FITC, DAPI/Hoechst, RFP/Texas Red)** and **brightfield** cellular image analysis—providing watershed cell separation, quantitative morphometrics, SQLite experiment history, and CSV/PDF lab reports.
 
-This tool represents the powerful intersection of **Molecular Biology and Genetics** with **Computer Programming**—bridging the gap between laboratory wet-work (like analyzing cell lines) and automated bioinformatics pipelines.
+<div align="center">
 
-## Features
-* **Automated Edge Detection:** Uses Gaussian Blurring and Canny Edge Detection to isolate cellular structures from background noise.
-* **Morphological Classification:** Calculates the circularity formula `(4 * π * Area) / (Perimeter^2)` to determine cell health.
-* **Batch Object Counting:** Iterates through all detected contours, filtering out micro-noise, and provides a total count of healthy vs. abnormal structures.
-* **Visual Overlay:** Outputs a visually mapped image with color-coded bounding contours (Green for healthy, Red for abnormal) and individual scores.
+| Fluorescence Segmentation (GFP) | Brightfield Morphometric Overlay |
+|---|---|
+| ![Fluorescence Analysis](samples/florasan_analiz.jpg) | ![Morphology Analysis](samples/pro_analiz.jpg) |
 
-## Technologies Used
-* Python 3
-* OpenCV (`cv2`)
-* Math module
+</div>
 
-## Example Output
-The script takes a raw `.jpg` microscope image and outputs a processed image featuring:
-* Total cell/organelle count.
-* Color-coded segmentation.
-* Individual morphological scores printed directly on the targets.
+---
 
-## Usage
-1. Place your target image as `hucre.jpg` in the root directory.
-2. Run the script: `python analiz.py`
-3. Check the output file `gelismis_analiz.jpg` for the mapped results.
+## ✨ Features
 
-## Future Roadmap
-* Integration with advanced deep learning models (CNNs) for anomaly detection.
-* Expanded support for specific cell lines and automated cancer cell (e.g., U87) characterization.
+- **Multi-Channel Microscopy Support:** Dedicated HSV thresholding for **GFP/FITC (Green)**, **DAPI/Hoechst (Blue)**, and **RFP/Texas Red (Red)** fluorescence dyes plus **Brightfield** Canny edge segmentation.
+- **Distance-Transform Cell Separation:** Separates clustered/touching cells using `cv2.distanceTransform` with interactive sensitivity calibration.
+- **Quantitative Morphometrics:** Computes per-cell **Area (px²)**, **Perimeter (px)**, **Circularity** ($4\pi A / P^2$), **Solidity**, and **Aspect Ratio** to classify **Regular (Healthy)** vs. **Atypical (Deformed)** cells.
+- **Laboratory Experiment History:** Persists every run automatically to a local **SQLite** database (`storage.py`).
+- **One-Click Exports:** Generates downloadable **CSV** datasets and clean in-memory **PDF** laboratory reports (`report.py`).
+- **Both Interactive Dashboard & CLI:** Explore visually with Streamlit (`app.py`) or automate batch pipelines from the terminal (`cli.py`).
+
+---
+
+## 🗂️ Project Structure
+
+```text
+Cell-Morphology-Analyzer/
+├── analyzer.py        # OpenCV segmentation & quantitative morphometry engine
+├── app.py             # Interactive Streamlit microscopy dashboard
+├── cli.py             # Batch command-line analyzer
+├── storage.py         # SQLite experiment history manager
+├── report.py          # CSV & in-memory PDF report generator
+├── samples/           # Sample brightfield & GFP fluorescence microscopy images
+├── tests/             # Unit tests for morphometrics & storage
+└── requirements.txt
+```
+
+---
+
+## 🚀 Quick Start
+
+```bash
+git clone https://github.com/emiresti/Cell-Morphology-Analyzer.git
+cd Cell-Morphology-Analyzer
+pip install -r requirements.txt
+
+# Launch the interactive Streamlit lab dashboard
+streamlit run app.py
+```
+
+### Batch CLI Usage
+
+```bash
+python cli.py samples/issue12gfp.jpg --channel gfp --out-csv gfp_cells.csv --out-image annotated.jpg
+```
+
+---
+
+## 👤 Author
+**Muhammed Emir Esti** — Molecular Biology & Genetics + Computer Programming
