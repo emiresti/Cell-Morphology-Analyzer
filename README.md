@@ -18,7 +18,8 @@ An automated OpenCV & Python microscopy pipeline for **fluorescence (GFP/FITC, D
 - **Distance-Transform Cell Separation:** Separates clustered/touching cells using `cv2.distanceTransform` with interactive sensitivity calibration.
 - **Quantitative Morphometrics:** Computes per-cell **Area (px²)**, **Perimeter (px)**, **Circularity** ($4\pi A / P^2$), **Solidity**, and **Aspect Ratio** to classify **Regular (Healthy)** vs. **Atypical (Deformed)** cells.
 - **Laboratory Experiment History:** Persists every run automatically to a local **SQLite** database (`storage.py`).
-- **One-Click Exports:** Generates downloadable **CSV** datasets and clean in-memory **PDF** laboratory reports (`report.py`).
+- **Batch Folder & Multi-Image Processing:** Process entire folders of 100+ microscopy images in one command (CLI) or drag-and-drop multiple files in Streamlit to export `summary_per_image.csv`, `all_cells_detailed.csv`, and annotated images packaged in a single ZIP archive.
+- **One-Click Exports:** Generates downloadable **CSV** datasets, **ZIP** batch bundles, and clean in-memory **PDF** laboratory reports (`report.py`).
 - **Both Interactive Dashboard & CLI:** Explore visually with Streamlit (`app.py`) or automate batch pipelines from the terminal (`cli.py`).
 
 ---
@@ -50,10 +51,14 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-### Batch CLI Usage
+### Single-Image & Batch Folder CLI Usage
 
 ```bash
+# Single microscopy image
 python cli.py samples/issue12gfp.jpg --channel gfp --out-csv gfp_cells.csv --out-image annotated.jpg
+
+# Entire folder of microscopy images -> summary CSV + all-cells CSV + annotated images
+python cli.py samples/ --channel gfp --out-dir batch_output/
 ```
 
 ---

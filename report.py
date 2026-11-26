@@ -1,17 +1,15 @@
-"""CSV and in-memory PDF report generation for microscopy analyses."""
+"""CSV, batch-CSV, and in-memory PDF report generation for microscopy analyses."""
 
 from __future__ import annotations
 
 import csv
 import datetime
 import io
-from typing import Iterable
-
-from fpdf import FPDF
+from typing import Iterable, Sequence, Tuple
 
 
 def build_csv_bytes(cells: Iterable[object]) -> bytes:
-    """Serialize CellMeasurement objects to UTF-8 CSV bytes."""
+    """Serialize CellMeasurement objects for a single image to UTF-8 CSV bytes."""
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(
@@ -44,6 +42,78 @@ def build_csv_bytes(cells: Iterable[object]) -> bytes:
     return buf.getvalue().encode("utf-8")
 
 
+def build_batch_summary_csv_bytes(rows: Sequence[dict]) -> bytes:
+    """Serialize per-image batch summary dictionaries to UTF-8 CSV bytes."""
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "Filename",
+            "Channel",
+            "Total Cells",
+            "Regular (Healthy)",
+            "Atypical (Deformed)",
+            "Healthy %",
+            "Mean Area (px)",
+            "Mean Circularity",
+        ]
+    )
+    for r in rows:
+        total = int(r["total_cells"])
+        healthy = int(r["healthy_count"])
+        pct = round((healthy / total) * 100.0, 1) if total > 0 else 0.0
+        writer.writerow(
+            [
+                r["filename"],
+                r["channel"],
+                total,
+                healthy,
+                int(r["atypical_count"]),
+                pct,
+                r["mean_area_px"],
+                r["mean_circularity"],
+            ]
+        )
+    return buf.getvalue().encode("utf-8")
+
+
+def build_batch_cells_csv_bytes(image_cells: Sequence[Tuple[str, Iterable[object]]]) -> bytes:
+    """Serialize all detected cells across a batch of images to one UTF-8 CSV."""
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "Filename",
+            "Cell ID",
+            "Area (px)",
+            "Perimeter (px)",
+            "Circularity",
+            "Solidity",
+            "Aspect Ratio",
+            "Centroid X",
+            "Centroid Y",
+            "Status",
+        ]
+    )
+    for filename, cells in image_cells:
+        for c in cells:
+            writer.writerow(
+                [
+                    filename,
+                    c.cell_id,
+                    c.area_px,
+                    c.perimeter_px,
+                    c.circularity,
+                    c.solidity,
+                    c.aspect_ratio,
+                    c.centroid_x,
+                    c.centroid_y,
+                    c.status,
+                ]
+            )
+    return buf.getvalue().encode("utf-8")
+
+
 def build_pdf_bytes(
     channel_label: str,
     total_cells: int,
@@ -53,6 +123,8 @@ def build_pdf_bytes(
     cells: list,
 ) -> bytes:
     """Generate an ASCII-safe laboratory PDF summary report in memory."""
+    from fpdf import FPDF
+
     pdf = FPDF()
     pdf.add_page()
 
