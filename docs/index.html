@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cell Morphology &amp; Fluorescence Analyzer — Live Browser Microscopy Studio</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32">
+            <circle cx="18" cy="18" r="14" fill="none" stroke="#10b981" stroke-width="2.2" />
+            <circle cx="15" cy="16" r="5" fill="#10b981" opacity="0.85" />
+            <circle cx="23" cy="21" r="3.5" fill="#38bdf8" opacity="0.9" />
+            <circle cx="22" cy="12" r="2.6" fill="#f43f5e" opacity="0.9" />
+          </svg>
+        </div>
+        <div>
+          <h1>Cell Morphology Analyzer <span class="badge">v2.0 Web Lab</span></h1>
+          <p class="subtitle" data-i18n="subtitle">Multi-Channel Fluorescence &amp; Brightfield Computer Vision Microscopy Studio</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="download-png-btn" class="btn btn-secondary" data-i18n="dlPng">🖼️ Annotated PNG</button>
+        <button id="download-csv-btn" class="btn btn-secondary" data-i18n="dlCsv">📊 Cells CSV</button>
+        <button id="export-pdf-btn" class="btn btn-primary" data-i18n="dlPdf">📄 Lab Report</button>
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button id="lang-tr" class="lang-btn active">TR</button>
+          <button id="lang-en" class="lang-btn">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTROL DECK -->
+    <section class="card control-deck">
+      <div class="control-grid">
+        <div class="field">
+          <label for="sample-select" data-i18n="sampleLabel">Microscopy Sample Slide</label>
+          <select id="sample-select">
+            <option value="hucre">Confocal Blastocyst Organoid — GFP + DAPI + RFP (Real)</option>
+            <option value="mitosis">Mitotic Spindle &amp; Chromosomes — GFP + RFP (Real)</option>
+            <option value="synth_fluor">Synthetic Multi-Channel Tissue Culture (GFP / DAPI / RFP)</option>
+            <option value="synth_bf">Synthetic Phase-Contrast Brightfield Slide</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="channel-select" data-i18n="channelLabel">Imaging Channel</label>
+          <select id="channel-select">
+            <option value="gfp">GFP / FITC (Green Fluorescence)</option>
+            <option value="dapi">DAPI / Hoechst (Blue / Violet Nuclei)</option>
+            <option value="rfp">RFP / Texas Red (Red / Magenta)</option>
+            <option value="brightfield">Brightfield / Phase-Contrast Edge</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="view-mode-select" data-i18n="viewLabel">Visualization Layer</label>
+          <select id="view-mode-select">
+            <option value="overlay">Annotated Contours Overlay</option>
+            <option value="split">Interactive Split (Raw ↔ Segmented)</option>
+            <option value="heatmap">Distance-Transform Heatmap</option>
+            <option value="mask">Binary Cell Mask</option>
+          </select>
+        </div>
+
+        <div class="field upload-field">
+          <label data-i18n="uploadLabel">Upload Own Slides (Single or Batch)</label>
+          <div class="btn-row">
+            <button id="upload-single-btn" class="btn btn-primary" data-i18n="uploadSingle">📁 Open Image</button>
+            <button id="upload-batch-btn" class="btn btn-secondary" data-i18n="uploadBatch">📦 Batch Folder / Multi</button>
+            <input id="single-file-input" type="file" accept="image/*" class="hidden" />
+            <input id="batch-file-input" type="file" accept="image/*" multiple class="hidden" />
+          </div>
+        </div>
+      </div>
+
+      <div class="sliders-row">
+        <div class="slider-item">
+          <div class="slider-head">
+            <label for="watershed-slider" data-i18n="watershedLabel">Distance-Transform Separation</label>
+            <strong id="watershed-val" class="mono">0.28</strong>
+          </div>
+          <input id="watershed-slider" type="range" min="0.05" max="0.75" step="0.01" value="0.28" />
+        </div>
+
+        <div class="slider-item">
+          <div class="slider-head">
+            <label for="min-area-slider" data-i18n="minAreaLabel">Min Cell Area (px²)</label>
+            <strong id="min-area-val" class="mono">25</strong>
+          </div>
+          <input id="min-area-slider" type="range" min="8" max="300" step="1" value="25" />
+        </div>
+
+        <div class="slider-item">
+          <div class="slider-head">
+            <label for="circ-slider" data-i18n="circLabel">Healthy Circularity Cutoff</label>
+            <strong id="circ-val" class="mono">0.65</strong>
+          </div>
+          <input id="circ-slider" type="range" min="0.30" max="0.92" step="0.01" value="0.65" />
+        </div>
+
+        <div class="slider-item">
+          <div class="slider-head">
+            <label for="sens-slider" data-i18n="sensLabel">Channel Intensity Threshold</label>
+            <strong id="sens-val" class="mono">55</strong>
+          </div>
+          <input id="sens-slider" type="range" min="20" max="170" step="1" value="55" />
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI STRIP -->
+    <section class="kpi-strip">
+      <div class="kpi-card">
+        <span class="kpi-label" data-i18n="kpiTotal">Total Cells</span>
+        <strong id="kpi-total" class="kpi-val">—</strong>
+        <span id="kpi-res" class="kpi-sub">—</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label" data-i18n="kpiHealthy">Regular (Healthy)</span>
+        <strong id="kpi-healthy" class="kpi-val good">—</strong>
+        <span id="kpi-healthy-pct" class="kpi-sub">—</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label" data-i18n="kpiAtypical">Atypical (Deformed)</span>
+        <strong id="kpi-atypical" class="kpi-val bad">—</strong>
+        <span id="kpi-atypical-pct" class="kpi-sub">—</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label" data-i18n="kpiCirc">Mean Circularity</span>
+        <strong id="kpi-circ" class="kpi-val">—</strong>
+        <span id="kpi-solid" class="kpi-sub">—</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label" data-i18n="kpiArea">Mean Cell Area</span>
+        <strong id="kpi-area" class="kpi-val">—</strong>
+        <span id="kpi-rfu" class="kpi-sub">—</span>
+      </div>
+    </section>
+
+    <!-- TABS -->
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="viewer" data-i18n="tabViewer">1. Interactive Microscopy Stage</button>
+      <button class="tab-btn" data-tab="analytics" data-i18n="tabAnalytics">2. Morphometry Plots &amp; Table</button>
+      <button class="tab-btn" data-tab="batch" data-i18n="tabBatch">3. Batch Multi-Image Queue</button>
+      <button class="tab-btn" data-tab="history" data-i18n="tabHistory">4. Experiment History</button>
+    </nav>
+
+    <!-- TAB 1: MICROSCOPY STAGE -->
+    <main id="tab-viewer" class="tab-panel active">
+      <div class="stage-layout">
+        <div class="card stage-card">
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="stageTitle">Real-Time Segmentation Viewport</h2>
+              <p class="muted" data-i18n="stageHint">Click any numbered cell to inspect its morphometrics. In Split mode, drag horizontally across the slide.</p>
+            </div>
+            <div class="stage-badges">
+              <span id="perf-badge" class="mono-pill">0 ms</span>
+              <button id="save-run-btn" class="btn btn-secondary btn-xs" data-i18n="saveRun">💾 Log Run</button>
+            </div>
+          </div>
+
+          <div class="canvas-stage-wrap">
+            <canvas id="microscopy-canvas" width="640" height="480"></canvas>
+          </div>
+          <div id="split-control" class="split-bar hidden">
+            <span data-i18n="rawLabel">Raw Slide</span>
+            <input id="split-slider" type="range" min="0" max="100" value="50" />
+            <span data-i18n="segLabel">Segmented Overlay</span>
+          </div>
+        </div>
+
+        <aside class="card inspector-card">
+          <h3 data-i18n="inspectorTitle">Selected Cell Inspector</h3>
+          <p id="inspector-empty" class="muted" data-i18n="inspectorEmpty">Click a detected cell on the microscopy viewport to inspect its exact geometry.</p>
+          <div id="inspector-details" class="inspector-grid hidden"></div>
+
+          <h3 style="margin-top:16px;" data-i18n="quickDistTitle">Population Circularity Distribution</h3>
+          <canvas id="mini-hist-canvas" width="320" height="175"></canvas>
+
+          <div class="legend-row">
+            <span class="legend-item"><i class="dot dot-good"></i> <span data-i18n="legHealthy">Regular (Healthy)</span></span>
+            <span class="legend-item"><i class="dot dot-bad"></i> <span data-i18n="legAtypical">Atypical (Deformed)</span></span>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- TAB 2: ANALYTICS & TABLE -->
+    <section id="tab-analytics" class="tab-panel">
+      <div class="plots-grid">
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="scatterTitle">Area (px²) vs. Circularity Phenotype Map</h2>
+              <p class="muted" data-i18n="scatterSub">Dashed line shows the circularity cutoff classifying Healthy vs. Atypical cellular morphology.</p>
+            </div>
+            <button class="btn btn-ghost btn-xs chart-png-btn" data-canvas="scatter-canvas" data-name="cell_area_vs_circularity">📷 PNG</button>
+          </div>
+          <canvas id="scatter-canvas" width="600" height="330"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2 data-i18n="solidityTitle">Solidity vs. Aspect Ratio Profile</h2>
+              <p class="muted" data-i18n="soliditySub">Identifies membrane blebbing (low solidity) and nuclear/cytoplasmic elongation (high aspect ratio).</p>
+            </div>
+            <button class="btn btn-ghost btn-xs chart-png-btn" data-canvas="solidity-canvas" data-name="cell_solidity_vs_aspect">📷 PNG</button>
+          </div>
+          <canvas id="solidity-canvas" width="600" height="330"></canvas>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="section-head">
+          <h3 data-i18n="tableTitle">Per-Cell Quantitative Morphometrics</h3>
+          <span id="table-count" class="mono-pill">0 cells</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Area (px²)</th>
+                <th>Perimeter (px)</th>
+                <th>Circularity</th>
+                <th>Solidity</th>
+                <th>Aspect Ratio</th>
+                <th>Intensity (RFU)</th>
+                <th>Centroid (x, y)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="cells-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BATCH MULTI-IMAGE QUEUE -->
+    <section id="tab-batch" class="tab-panel">
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 data-i18n="batchTitle">Multi-Image Batch Microscopy Processor</h2>
+            <p class="muted" data-i18n="batchSub">Select multiple microscopy slides (or run the built-in 4-slide benchmark) to compute per-image population statistics and export unified CSV datasets.</p>
+          </div>
+          <div class="btn-row">
+            <button id="run-demo-batch-btn" class="btn btn-primary" data-i18n="runDemoBatch">⚡ Run 4-Slide Benchmark</button>
+            <button id="batch-summary-csv-btn" class="btn btn-secondary" disabled data-i18n="batchSumCsv">⬇ summary_per_image.csv</button>
+            <button id="batch-cells-csv-btn" class="btn btn-secondary" disabled data-i18n="batchCellsCsv">⬇ all_cells_detailed.csv</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Filename</th>
+                <th>Channel</th>
+                <th>Total Cells</th>
+                <th>Healthy</th>
+                <th>Atypical</th>
+                <th>Healthy %</th>
+                <th>Mean Area (px²)</th>
+                <th>Mean Circularity</th>
+              </tr>
+            </thead>
+            <tbody id="batch-tbody">
+              <tr><td colspan="8" class="muted" style="text-align:center;padding:24px;">Upload multiple slides or click "Run 4-Slide Benchmark" to populate batch results.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: EXPERIMENT HISTORY -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 data-i18n="histTitle">Saved Experiment Log (Local Browser Storage)</h2>
+            <p class="muted" data-i18n="histSub">Tracks your analyzed microscopy slides, channel settings, and healthy/atypical morphology ratios across sessions.</p>
+          </div>
+          <button id="clear-history-btn" class="btn btn-ghost btn-xs" data-i18n="clearHist">🗑 Clear Log</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Slide</th>
+                <th>Channel</th>
+                <th>Total</th>
+                <th>Healthy</th>
+                <th>Atypical</th>
+                <th>Mean Circularity</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Cell Morphology &amp; Fluorescence Analyzer v2.0 • Real-Time Browser Computer Vision + Python OpenCV/CLI Suite</span>
+      <span>Built by <a href="https://github.com/emiresti/Cell-Morphology-Analyzer" target="_blank" rel="noopener">Muhammed Emir Esti</a> — Molecular Biology &amp; Bioinformatics</span>
+    </footer>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

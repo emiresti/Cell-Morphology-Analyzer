@@ -1,6 +1,8 @@
 # 🔬 Cell Morphology & Fluorescence Analyzer
 
-An automated OpenCV & Python microscopy pipeline for **fluorescence (GFP/FITC, DAPI/Hoechst, RFP/Texas Red)** and **brightfield** cellular image analysis—providing watershed cell separation, quantitative morphometrics, SQLite experiment history, and CSV/PDF lab reports.
+[![Live Demo](https://img.shields.io/badge/▶_Live_Demo-emiresti.github.io/Cell--Morphology--Analyzer-10b981?style=for-the-badge&labelColor=0b1022)](https://emiresti.github.io/Cell-Morphology-Analyzer/) [![CI](https://github.com/emiresti/Cell-Morphology-Analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/emiresti/Cell-Morphology-Analyzer/actions/workflows/ci.yml)
+
+An automated computer-vision microscopy suite for **fluorescence (GFP/FITC, DAPI/Hoechst, RFP/Texas Red)** and **brightfield/phase-contrast** cellular image analysis—available both as an **instant zero-install browser microscopy studio** (`docs/`) and a **Python / OpenCV / Streamlit / CLI batch pipeline**.
 
 <div align="center">
 
@@ -12,15 +14,14 @@ An automated OpenCV & Python microscopy pipeline for **fluorescence (GFP/FITC, D
 
 ---
 
-## ✨ Features
+## ✨ Key Capabilities
 
-- **Multi-Channel Microscopy Support:** Dedicated HSV thresholding for **GFP/FITC (Green)**, **DAPI/Hoechst (Blue)**, and **RFP/Texas Red (Red)** fluorescence dyes plus **Brightfield** Canny edge segmentation.
-- **Distance-Transform Cell Separation:** Separates clustered/touching cells using `cv2.distanceTransform` with interactive sensitivity calibration.
-- **Quantitative Morphometrics:** Computes per-cell **Area (px²)**, **Perimeter (px)**, **Circularity** ($4\pi A / P^2$), **Solidity**, and **Aspect Ratio** to classify **Regular (Healthy)** vs. **Atypical (Deformed)** cells.
-- **Laboratory Experiment History:** Persists every run automatically to a local **SQLite** database (`storage.py`).
-- **Batch Folder & Multi-Image Processing:** Process entire folders of 100+ microscopy images in one command (CLI) or drag-and-drop multiple files in Streamlit to export `summary_per_image.csv`, `all_cells_detailed.csv`, and annotated images packaged in a single ZIP archive.
-- **One-Click Exports:** Generates downloadable **CSV** datasets, **ZIP** batch bundles, and clean in-memory **PDF** laboratory reports (`report.py`).
-- **Both Interactive Dashboard & CLI:** Explore visually with Streamlit (`app.py`) or automate batch pipelines from the terminal (`cli.py`).
+- **Live Browser Microscopy Studio (No Install Needed):** Open [emiresti.github.io/Cell-Morphology-Analyzer](https://emiresti.github.io/Cell-Morphology-Analyzer/) to run real-time pixel-level HSV fluorescence & Sobel brightfield segmentation, **Euclidean Distance-Transform Watershed cell separation**, **Heatmap / Binary Mask / Overlay** switching, **click-to-inspect single-cell morphometrics**, **Area vs. Circularity scatter plots**, and **multi-image batch CSV + printable lab PDF reports** right inside your browser (TR / EN interface).
+- **Multi-Channel Microscopy Support:** Dedicated HSV thresholding for **GFP/FITC (Green)**, **DAPI/Hoechst (Blue)**, and **RFP/Texas Red (Red)** fluorescence dyes plus **Brightfield** edge & adaptive luminance segmentation.
+- **Distance-Transform Cell Separation:** Separates clustered/touching cells using `distanceTransform` with interactive sensitivity calibration.
+- **Quantitative Morphometrics:** Computes per-cell **Area (px²)**, **Perimeter (px)**, **Circularity** ($4\pi A / P^2$), **Solidity** (convex hull ratio), **Aspect Ratio**, and **Mean Fluorescence Intensity (RFU)** to classify **Regular (Healthy)** vs. **Atypical (Deformed)** cells.
+- **Batch Folder & Multi-Image Processing:** Process entire folders of 100+ microscopy images in one command (`cli.py`), drag-and-drop multiple files in the browser studio or Streamlit (`app.py`), and export `summary_per_image.csv`, `all_cells_detailed.csv`, and annotated images.
+- **Experiment History & Exports:** Local **SQLite** database (`storage.py`) in Python + browser experiment history, **CSV**, **PNG**, and **PDF** lab reports.
 
 ---
 
@@ -28,14 +29,15 @@ An automated OpenCV & Python microscopy pipeline for **fluorescence (GFP/FITC, D
 
 ```text
 Cell-Morphology-Analyzer/
+├── docs/              # Live zero-install GitHub Pages Interactive Microscopy Web Lab
 ├── analyzer.py        # OpenCV segmentation & quantitative morphometry engine
 ├── app.py             # Interactive Streamlit microscopy dashboard
-├── cli.py             # Batch command-line analyzer
+├── cli.py             # Single-image & batch-folder command-line analyzer
 ├── storage.py         # SQLite experiment history manager
 ├── report.py          # CSV & in-memory PDF report generator
-├── samples/           # Sample brightfield & GFP fluorescence microscopy images
-├── tests/             # Unit tests for morphometrics & storage
-└── requirements.txt
+├── samples/           # Real brightfield & GFP fluorescence microscopy slides
+├── tests/             # Unit tests for OpenCV segmentation, morphometrics & storage
+└── .github/workflows/ # Automated GitHub Actions CI
 ```
 
 ---
